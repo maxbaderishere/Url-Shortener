@@ -86,3 +86,7 @@ src/tasks.py            Taskiq broker and the visit counting task
 - Redirects depend on Redis: if it is unavailable, `GET /{slug}` responds with 500.
 - The queue keeps about the last 10,000 visits. If the worker falls further behind, the oldest ones are not counted.
 - Visit counts are stored in the `clicks` column, but the API does not return them yet.
+
+## To-do
+
+- [x] Count link visits in background tasks with [Taskiq](https://taskiq-python.github.io/) and Redis
