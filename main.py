@@ -10,12 +10,15 @@ from src.db.base import init_db
 from src.db.session import SessionDep
 from src.models.url import URL
 from src.schemas.url import URLCreate
+from src.tasks import broker, increment_clicks
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    await broker.startup()
     yield
+    await broker.shutdown()
 
 
 
@@ -24,13 +27,14 @@ app = FastAPI(title="Shortener", lifespan=lifespan)
 
 @app.get("/{slug}")
 async def get_url_by_slug(slug: str, session: SessionDep) -> RedirectResponse:
-    stmt = select(URL.long_url).where(URL.slug == slug)
+    stmt = select(URL).where(URL.slug == slug)
     result = await session.execute(stmt)
     url = result.scalar_one_or_none()
     if url is None:
         raise HTTPException(status_code=404, detail="No such url")
+    await increment_clicks.kiq(url.id)
     return RedirectResponse(
-        url=url,
+        url=url.long_url,
         status_code=302,
         headers={"Cache-Control": "no-store"}
     )

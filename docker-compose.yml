@@ -5,15 +5,26 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
-    environment:
-      # Inside the compose network the database host is "db", not localhost,
-      # so DATABASE_URL from .env is not used here
+    environment: &app-env
+      # Inside the compose network the hosts are "db" and "redis", not localhost,
+      # so DATABASE_URL and REDIS_URL from .env are not used here
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+      REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY:?}
       DEBUG: ${DEBUG:-false}
-    depends_on:
+    depends_on: &app-depends-on
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Runs background tasks from the Redis queue, uses the same code as app
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["taskiq", "worker", "src.tasks:broker"]
+    environment: *app-env
+    depends_on: *app-depends-on
 
   db:
     image: postgres:18-alpine
@@ -32,5 +43,19 @@ services:
       retries: 10
       start_period: 10s
 
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # Keeps queued tasks and the consumer group after a restart
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres_data:
+  redis_data:
