@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
@@ -26,6 +26,8 @@ async def get_url_by_slug(slug: str, session: SessionDep) -> RedirectResponse:
     stmt = select(URL.long_url).where(URL.slug == slug)
     result = await session.execute(stmt)
     url = result.scalar_one_or_none()
+    if url is None:
+        raise HTTPException(status_code=404, detail="No such url")
     return RedirectResponse(
         url=url,
         status_code=302,
@@ -34,9 +36,15 @@ async def get_url_by_slug(slug: str, session: SessionDep) -> RedirectResponse:
 
 @app.post("/")
 async def generate_short_url(long_url: str, session: SessionDep):
+    existing_url = await session.scalar(
+        select(URL).where(URL.long_url == long_url)
+    )
+    if existing_url:
+        return f"{settings.base_url}/{existing_url.slug}"
     slug = generate_random_slug()
     url = URL(long_url=long_url, slug=slug)
     session.add(url)
-    return f"{settings.base_url}/{slug}"
+    return f"{settings.base_url}/{url.slug}"
+    
 
 

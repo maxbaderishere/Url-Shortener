@@ -1,7 +1,7 @@
 [project]
 name = "shortener"
 version = "0.1.0"
-description = "Add your description here"
+description = "URL shortening service built with FastAPI, async SQLAlchemy and PostgreSQL"
 readme = "README.md"
 authors = [
     { name = "Maksim Bader-Baer", email = "maksim.bader@gmail.com" }

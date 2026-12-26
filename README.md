@@ -72,7 +72,5 @@ src/slug_generator.py   Random slug generation
 
 ## Known limitations
 
-- An unknown slug redirects to an invalid address instead of returning 404.
-- Shortening the same URL twice returns a second link that is not saved and does not work.
 - `long_url` is not validated.
 - The `clicks` column exists, but visits are not counted yet.
