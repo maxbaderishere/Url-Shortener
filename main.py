@@ -9,6 +9,7 @@ from src.core.config import settings
 from src.db.base import init_db
 from src.db.session import SessionDep
 from src.models.url import URL
+from src.schemas.url import URLCreate
 
 
 @asynccontextmanager
@@ -35,7 +36,8 @@ async def get_url_by_slug(slug: str, session: SessionDep) -> RedirectResponse:
     )
 
 @app.post("/")
-async def generate_short_url(long_url: str, session: SessionDep):
+async def generate_short_url(data: URLCreate, session: SessionDep):
+    long_url = str(data.long_url)
     existing_url = await session.scalar(
         select(URL).where(URL.long_url == long_url)
     )

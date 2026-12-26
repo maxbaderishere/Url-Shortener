@@ -34,13 +34,15 @@ Interactive API documentation is at http://127.0.0.1:8000/docs.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `POST` | `/?long_url=<url>` | Creates a short link and returns it as a JSON string |
+| `POST` | `/` | Creates a short link from the JSON body `{"long_url": "<url>"}` and returns it as a JSON string |
 | `GET` | `/{slug}` | Redirects (302) to the original URL |
 
-Create a short link (URL-encode the `long_url` value):
+Create a short link (`long_url` must be a valid `http` or `https` URL, otherwise the API responds with 422):
 
 ```bash
-curl -X POST "http://127.0.0.1:8000/?long_url=https%3A%2F%2Fexample.com%2Fsome%2Fpage"
+curl -X POST "http://127.0.0.1:8000/" \
+  -H "Content-Type: application/json" \
+  -d '{"long_url": "https://example.com/some/page"}'
 ```
 
 ```json
@@ -67,12 +69,12 @@ main.py                 FastAPI application and routes
 src/core/config.py      Settings
 src/db/                 Database engine, sessions and table creation
 src/models/             SQLAlchemy models
+src/schemas/            Pydantic request schemas
 src/slug_generator.py   Random slug generation
 ```
 
 ## Known limitations
 
-- `long_url` is not validated.
 - The `clicks` column exists, but visits are not counted yet.
 
 ## To-do
