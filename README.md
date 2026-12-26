@@ -74,3 +74,7 @@ src/slug_generator.py   Random slug generation
 
 - `long_url` is not validated.
 - The `clicks` column exists, but visits are not counted yet.
+
+## To-do
+
+- [ ] Count link visits in background tasks with [Taskiq](https://taskiq-python.github.io/) and Redis
