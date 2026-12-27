@@ -5,6 +5,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
 from slug_generator import generate_random_slug
+from sqlalchemy.exc import IntegrityError
 from src.core.config import settings
 from src.db.base import init_db
 from src.db.session import SessionDep
@@ -40,17 +41,20 @@ async def get_url_by_slug(slug: str, session: SessionDep) -> RedirectResponse:
     )
 
 @app.post("/")
-async def generate_short_url(data: URLCreate, session: SessionDep):
+async def generate_short_url(data: URLCreate, session: SessionDep) -> str:
     long_url = str(data.long_url)
-    existing_url = await session.scalar(
-        select(URL).where(URL.long_url == long_url)
-    )
-    if existing_url:
-        return f"{settings.base_url}/{existing_url.slug}"
-    slug = generate_random_slug()
-    url = URL(long_url=long_url, slug=slug)
-    session.add(url)
-    return f"{settings.base_url}/{url.slug}"
-    
-
+    while True:
+        existing_url = await session.scalar(
+            select(URL).where(URL.long_url == long_url)
+        )
+        if existing_url:
+            return f"{settings.base_url}/{existing_url.slug}"
+        slug = generate_random_slug()
+        session.add(URL(long_url=long_url, slug=slug))
+        try:
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+        else:
+            return f"{settings.base_url}/{slug}"
 
