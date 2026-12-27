@@ -1,4 +1,5 @@
 import pytest
+from pydantic import ValidationError
 
 from src.schemas.url import URLCreate
 
@@ -33,3 +34,36 @@ def test_long_url_is_normalized(raw, expected):
     data = URLCreate(long_url=raw)
 
     assert str(data.long_url) == expected
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("example.com", id="no-scheme"),
+        pytest.param("http://", id="no-host"),
+        pytest.param("ftp://example.com/", id="ftp"),
+        pytest.param("javascript:alert(1)", id="javascript"),
+        pytest.param(None, id="none"),
+        pytest.param(123, id="number"),
+    ],
+)
+def test_invalid_url_is_rejected(raw):
+    with pytest.raises(ValidationError):
+        URLCreate(long_url=raw)
+
+
+def test_long_url_is_required():
+    with pytest.raises(ValidationError):
+        URLCreate()
+
+
+def test_url_of_max_length_is_accepted():
+    long_url = "https://example.com/".ljust(2083, "a")
+
+    assert str(URLCreate(long_url=long_url).long_url) == long_url
+
+
+def test_too_long_url_is_rejected():
+    with pytest.raises(ValidationError):
+        URLCreate(long_url="https://example.com/".ljust(2084, "a"))
