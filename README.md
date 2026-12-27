@@ -69,6 +69,22 @@ Settings are read from environment variables or `.env`.
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Docker | – | Credentials for the database container |
 | `APP_PORT` | No | `8000` | Host port of the app container |
 
+## Tests
+
+Unit tests need no external services:
+
+```bash
+uv run pytest tests/unit
+```
+
+Integration tests start temporary PostgreSQL and Redis containers, so Docker must be running. They do not use the database from `.env`. Run everything with a coverage report:
+
+```bash
+uv run pytest --cov
+```
+
+The tests cover 100% of lines and branches in `main.py` and `src/`.
+
 ## Project structure
 
 ```text
@@ -79,6 +95,8 @@ src/models/             SQLAlchemy models
 src/schemas/            Pydantic request schemas
 src/slug_generator.py   Random slug generation
 src/tasks.py            Taskiq broker and the visit counting task
+tests/unit/             Tests without external services
+tests/integration/      Tests with real PostgreSQL and Redis
 ```
 
 ## Known limitations
@@ -90,3 +108,5 @@ src/tasks.py            Taskiq broker and the visit counting task
 ## To-do
 
 - [x] Count link visits in background tasks with [Taskiq](https://taskiq-python.github.io/) and Redis
+- [x] Cover the code with unit and integration tests (100% coverage)
+- [x] Fix broken short links: `POST /` could return a link that was not saved when a random slug was already taken or the same URL was sent in parallel requests
